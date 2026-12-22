@@ -138,6 +138,69 @@ namespace UnderrailSaveEditor.Core
                     && c.DeclaringType.GetGenericTypeDefinition() == typeof(List<>)));
         }
 
+        // ---- abilities (psi, special abilities, special attacks) ---------------------------------
+
+        /// <summary>The abilities in the character's own collections (not those of equipped items).</summary>
+        public IReadOnlyList<AbilityInfo> Abilities
+        {
+            get
+            {
+                var owned = new HashSet<string>(AbilityIds().Select(a => a.Id), StringComparer.OrdinalIgnoreCase);
+                return _rt.Abilities.Where(a => owned.Contains(a.Id)).ToList();
+            }
+        }
+
+        /// <summary>Adds the ability to its collection; false if the character already has it.</summary>
+        public bool AddAbility(AbilityInfo ability)
+        {
+            if (AbilityIds().Any(a => SameAbility(a.Id, ability.Id)))
+                return false;
+            // The game holds one reference object as both key and value; the list's own comparer orders it.
+            var reference = _rt.AbilityReference(ability.Id);
+            AbilityList(ability.Kind).Add(reference, reference);
+            return true;
+        }
+
+        /// <summary>Removes the ability from whichever collection has it; a feat that gave it stays.</summary>
+        public bool RemoveAbility(AbilityInfo ability)
+        {
+            bool removed = false;
+            foreach (var kind in AbilityKinds)
+            {
+                var list = AbilityList(kind);
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    if (!SameAbility(AbilityIdAt(list, i), ability.Id))
+                        continue;
+                    // By position, so it doesn't depend on how the game's comparer matches references.
+                    list.GetType().GetMethod("RemoveAt").Invoke(list, new object[] { i });
+                    removed = true;
+                }
+            }
+            return removed;
+        }
+
+        internal IReadOnlyList<(AbilityKind Kind, string Id)> AbilityIds() => AbilityKinds.SelectMany(kind =>
+        {
+            var list = AbilityList(kind);
+            return Enumerable.Range(0, list.Count).Select(i => (kind, AbilityIdAt(list, i)));
+        }).Where(a => a.Item2 != null).ToList();
+
+        private static readonly AbilityKind[] AbilityKinds = { AbilityKind.Psi, AbilityKind.SpecialAbility, AbilityKind.SpecialAttack };
+
+        private static bool SameAbility(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The SortedList&lt;reference, reference&gt; ("CS4:SL") inside the character's ability collection.</summary>
+        private IDictionary AbilityList(AbilityKind kind)
+        {
+            var property = kind == AbilityKind.Psi ? "PsiAbilities" : kind == AbilityKind.SpecialAbility ? "SpecialAbilities" : "SpecialAttacks";
+            var collection = (_t.GetProperty(property) ?? throw new MissingMemberException(_t.Name, property)).GetValue(_p);
+            return (IDictionary)_rt.AbilityListField.GetValue(collection);
+        }
+
+        private string AbilityIdAt(IDictionary list, int index) =>
+            (string)_rt.AbilityNameField.GetValue(((IEnumerable)list.Keys).Cast<object>().ElementAt(index));
+
         // ---- inventory --------------------------------------------------------------------------
 
         private object Bag => _t.GetProperty("Bag").GetValue(_p);

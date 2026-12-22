@@ -7,9 +7,10 @@ using UnderrailSaveEditor.Core;
 // Command-line front end to UnderrailSaveEditor.Core, used for testing and scripting.
 //   SaveTool info <save>                      dump the player character
 //   SaveTool catalog                          list feats and specializations known to the game
+//   SaveTool abilities [save]                 list abilities (kind, school, source, icon); with a save, mark the character's
 //   SaveTool edit <save> <outDir> [ops...]    load, apply ops, save to outDir (outDir may equal <save>)
 // ops: name=X level=N xp=N points:skill|feat|ability|spec=N ability:Strength=N skill:Guns=N
-//      feat+:<id> feat-:<id> spec:<id>=N immunity+:<Name> immunity-:<Name> var:<name>=<value> var-:<name>
+//      feat+:<id> feat-:<id> spec:<id>=N power+:<ability id> power-:<ability id> immunity+:<Name> immunity-:<Name> var:<name>=<value> var-:<name>
 // The game directory comes from UNDERRAIL_DIR or is auto-detected.
 static class Program
 {
@@ -38,6 +39,16 @@ static class Program
                     Console.WriteLine($"spec {s.Id,-36} {s.FullName,-40} max {s.MaxPoints} feat {s.RequiredFeat?.Id}");
                 Console.WriteLine($"{rt.Feats.Count} feats, {rt.Specializations.Count} specializations");
                 break;
+            case "abilities":
+            {
+                var sw2 = Stopwatch.StartNew();
+                var owned = args.Length > 1 ? SaveGame.Load(rt, args[1]).Player.Abilities : new AbilityInfo[0];
+                foreach (var a in rt.Abilities.OrderByDescending(a => a.ForPlayer).ThenBy(a => a.Kind).ThenBy(a => a.School))
+                    Console.WriteLine($"{(owned.Contains(a) ? "*" : " ")} {(a.ForPlayer ? "player" : "other"),-7} {a.Kind,-15} {a.School,-22} {a.Id,-34} {a.DisplayName,-34} icon={a.IconName ?? "MISSING"}"
+                        + $" {(a.Innate ? "[innate]" : "")} {(a.Description.Length == 0 ? "[no text]" : "")} {string.Join(", ", a.GrantedBy.Select(f => f.DisplayName))}");
+                Console.WriteLine($"{rt.Abilities.Count} abilities, {rt.Abilities.Count(a => a.ForPlayer)} for the player ({sw2.ElapsedMilliseconds} ms)");
+                break;
+            }
             case "items":
             {
                 var save = SaveGame.Load(rt, args[1]);
@@ -125,7 +136,9 @@ static class Program
                 Console.WriteLine($"tested version: {rt.IsTestedVersion}; self-check problems: {problems.Count}");
                 foreach (var pr in problems)
                     Console.WriteLine("  " + pr);
-                return problems.Count == 0 ? 0 : 1;
+                var abilityProblem = rt.CheckAbilities();
+                Console.WriteLine("abilities: " + (abilityProblem ?? "ok"));
+                return problems.Count == 0 && abilityProblem == null ? 0 : 1;
             }
             case "portraits":
             {
@@ -211,6 +224,9 @@ static class Program
             .Any(n => string.Equals(n, id, StringComparison.OrdinalIgnoreCase)))
             ?? throw new ArgumentException("unknown feat " + id);
 
+        AbilityInfo Ability(string id) => rt.Abilities.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException("unknown ability " + id);
+
         if (op.StartsWith("name=")) p.Name = Arg("name=");
         else if (op.StartsWith("level=")) p.Level = int.Parse(Arg("level="));
         else if (op.StartsWith("xp=")) p.Experience = int.Parse(Arg("xp="));
@@ -232,6 +248,8 @@ static class Program
         else if (op.StartsWith("feat+:")) Console.WriteLine($"  add feat {Arg("feat+:")}: {p.AddFeat(Feat(Arg("feat+:")))}");
         else if (op.StartsWith("feat-:")) Console.WriteLine($"  remove feat {Arg("feat-:")}: {p.RemoveFeat(Feat(Arg("feat-:")))}");
         else if (op.StartsWith("spec:")) { var (k, v) = Kv("spec:"); p.SetSpecialization(k, int.Parse(v)); }
+        else if (op.StartsWith("power+:")) Console.WriteLine($"  add ability {Arg("power+:")}: {p.AddAbility(Ability(Arg("power+:")))}");
+        else if (op.StartsWith("power-:")) Console.WriteLine($"  remove ability {Arg("power-:")}: {p.RemoveAbility(Ability(Arg("power-:")))}");
         else if (op.StartsWith("immunity+:")) p.SetImmunity(Arg("immunity+:"), true);
         else if (op.StartsWith("immunity-:")) p.SetImmunity(Arg("immunity-:"), false);
         else if (op.StartsWith("item+:"))
@@ -283,6 +301,7 @@ static class Program
         Console.WriteLine("feats     " + string.Join(", ", p.Feats.Select(f => f.Name)));
         Console.WriteLine("specs     " + string.Join(", ", rt.Specializations
             .Select(x => (x.Id, v: p.GetSpecialization(x.Id))).Where(x => x.v > 0).Select(x => $"{x.Id}={x.v}")));
+        Console.WriteLine("powers    " + (rt.CheckAbilities() ?? string.Join(", ", p.Abilities.Select(a => a.Id))));
         Console.WriteLine($"caps      move {p.MovementSpeed}/{p.BaseMovementSpeed} carry {p.CarryCapacity} sight {p.SightRange} darkvision {p.Darkvision} truesight {p.Truesighted} detection {p.Detection} detmod {p.DetectionModifier} dead {p.Dead} ethereal {p.Ethereal} psiEmpathy {p.PsiEmpathy}");
         Console.WriteLine("immune    " + string.Join(", ", p.ImmunityOptions.Where(p.HasImmunity)));
         Console.WriteLine($"variables {save.Variables.All.Count}");

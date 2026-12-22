@@ -15,6 +15,7 @@ Built .exe files need `chmod +x` before running them from WSL. Close the running
 - `SaveTool.exe check` runs the startup self-check (all game hooks resolve, tested version). Run it after a game update.
 - `tools/SaveTool/bin/Release/net48/SaveTool.exe info|catalog|items|library [text|quality]|blueprints [tech]|craft <save|-> <tech> slot=path:Q...|edit ...` (Windows paths; the game folder comes from UNDERRAIL_DIR or auto-detection).
   `edit` ops include `item+:path:count:quality`, `item-:path`, `craft+:Tech|slot=path:Q|...`.
+- `SaveTool.exe abilities [save]` lists the abilities the Abilities tab shows; `edit` ops `power+:<id>` / `power-:<id>` add and remove them.
 - GUI checks: drive the app with UI Automation from `powershell.exe` and capture the window with `PrintWindow`. `Invoke` on a button that opens a modal dialog blocks, so invoke it from a second runspace; owned dialogs appear under the main window in the automation tree, not at the desktop root. Virtualized lists only expose visible rows, so filter first.
 - `python3 tools/savediff.py a/global.dat b/global.dat` shows what an edit changed. Expect `TG:FR` (Random re-created on every load) and the default weapon's item id to differ always.
 - Never write into an existing save of the user's; write to a new folder (Save As / `edit <save> <newDir>`).
