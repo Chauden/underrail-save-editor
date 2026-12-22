@@ -94,6 +94,10 @@ namespace UnderrailSaveEditor.Core
     public sealed partial class GameRuntime
     {
         private static readonly string[] AbilityTextFiles = { "Psi", "SpecialAbilities", "SpecialAttacks" };
+        /// <summary>
+        /// Abilities (registry names) that characters in real saves have without a feat, but that a character made outside a game lacks.
+        /// </summary>
+        private static readonly string[] StartingAbilities = { "Lock", "Pickpocket" };
         private IReadOnlyList<AbilityInfo> _abilities;
         private FieldInfo _abilityListField, _abilityNameField;
 
@@ -187,6 +191,11 @@ namespace UnderrailSaveEditor.Core
                     ability.Innate = true;
                     ability.Kind = kind;
                 }
+            }
+            foreach (var id in StartingAbilities)
+            {
+                if (byId.TryGetValue(id, out var ability))
+                    ability.Innate = true;
             }
             foreach (var feat in Feats)
             {
