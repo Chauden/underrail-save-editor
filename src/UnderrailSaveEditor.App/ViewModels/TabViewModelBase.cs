@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnderrailSaveEditor.Core;
 
 namespace UnderrailSaveEditor.App.ViewModels
@@ -64,6 +66,26 @@ namespace UnderrailSaveEditor.App.ViewModels
             {
                 ModelChanged?.Invoke();
             }
+        }
+
+        /// <summary>
+        /// Applies a change to many items as one edit, so the tabs refresh once. An item the game rejects doesn't
+        /// stop the others; the rejected ones are listed in one message at the end.
+        /// </summary>
+        protected void EditAll<T>(IEnumerable<T> items, Action<T> change, Func<T, string> name)
+        {
+            Edit(() =>
+            {
+                var errors = new List<string>();
+                foreach (var item in items)
+                {
+                    try { change(item); }
+                    catch (Exception ex) { errors.Add($"{name(item)}: {ex.Message}"); }
+                }
+                if (errors.Count > 0)
+                    throw new InvalidOperationException(string.Join("\n", errors.Take(8))
+                        + (errors.Count > 8 ? $"\n...and {errors.Count - 8} more" : "") + "\n\nThe other changes were applied.");
+            });
         }
     }
 }
