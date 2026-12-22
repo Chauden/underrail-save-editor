@@ -60,6 +60,12 @@ namespace UnderrailSaveEditor.Core
         /// </summary>
         public bool ForPlayer => Innate || _grantedBy.Count > 0 || (Kind == AbilityKind.Psi && IconName != null && IconName != PlaceholderIcon);
 
+        /// <summary>
+        /// Not meant for the player, but the game has an icon of its own and a description for it, so it can be offered as a "debug" ability.
+        /// Says nothing about whether it works on a player character.
+        /// </summary>
+        public bool IsDebug => !ForPlayer && IconName != null && IconName != PlaceholderIcon && Description.Length > 0;
+
         /// <summary>The game's icon name, or null if it has no icon.</summary>
         public string IconName => (_iconName ?? (_iconName = _rt.AbilityIconName(this) ?? "")).Length == 0 ? null : _iconName;
 

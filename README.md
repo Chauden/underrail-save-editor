@@ -15,7 +15,8 @@ feat grants its abilities, exactly as in the game.
 - **Feats**: all feats of the installed game and DLCs, with the game's icons, descriptions and requirements (checked against the character).
 - **Specializations**: points per specialization, with descriptions and maximums from the game.
 - **Abilities**: psi abilities by school, special abilities and special attacks, with the game's icons. Click one to give it to the character or take it away.
-  *Show item, vehicle and creature abilities* lists the rest of the game's abilities too; most of those do nothing without their item, and some may misbehave.
+  *Debug Skills*, tagged "Debug", are item, vehicle and creature abilities that have their own icon and a description. The game never gives them to the player, so they may do nothing or misbehave.
+  *Show remaining item, vehicle and creature abilities* lists the ones without an icon or description too.
 - **Capabilities**: movement, vision, detection, status flags and immunities.
 - **Inventory**: equipped items and bag with the game's tooltips. Edit stacks, quality and durability; remove items; add any of the game's 1,400+ items.
 - **Crafting simulator**: all blueprints, laid out like the game's crafting window. Pick components and qualities to see the resulting item, its stats and the skill requirements.

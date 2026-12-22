@@ -25,9 +25,12 @@ namespace UnderrailSaveEditor.App.ViewModels
         public ImageSource Icon => GameIcons.Icon(Ability.IconName);
         public string Description => Ability.Description;
 
+        /// <summary>Shows the "Debug" tag: the game doesn't give this ability to the player.</summary>
+        public bool IsDebug => Ability.IsDebug;
+
         public string Source => Ability.GrantedBy.Count > 0 ? "Feat: " + string.Join(", ", Ability.GrantedBy.Select(f => f.DisplayName))
             : Ability.ForPlayer ? ""
-            : "Used by items, vehicles or creatures";
+            : "Used by items, vehicles or creatures; it may do nothing or misbehave on a player character";
 
         public bool IsActive
         {
@@ -40,7 +43,7 @@ namespace UnderrailSaveEditor.App.ViewModels
         }
     }
 
-    /// <summary>A titled block of tiles: a psi school, the special abilities or the special attacks.</summary>
+    /// <summary>A titled block of tiles: a psi school, the special abilities, the special attacks or the debug skills.</summary>
     public class AbilityGroup
     {
         public AbilityGroup(string title, IReadOnlyList<AbilityToggleModel> abilities)
@@ -73,7 +76,7 @@ namespace UnderrailSaveEditor.App.ViewModels
             }
         }
 
-        /// <summary>Also list the abilities of items, vehicles and creatures.</summary>
+        /// <summary>Also list the item, vehicle and creature abilities without an icon of their own or a description.</summary>
         public bool ShowOther
         {
             get => _showOther;
@@ -138,14 +141,15 @@ namespace UnderrailSaveEditor.App.ViewModels
         {
             Groups.Clear();
             var visible = _all
-                .Where(a => ShowOther || a.IsActive || a.Ability.ForPlayer)
+                .Where(a => ShowOther || a.IsActive || a.Ability.ForPlayer || a.IsDebug)
                 .Where(a => string.IsNullOrWhiteSpace(SearchText) || a.DisplayName.IndexOf(SearchText, StringComparison.OrdinalIgnoreCase) >= 0);
-            foreach (var group in visible.GroupBy(a => Title(a.Ability)).OrderBy(g => g.First().Ability.Kind).ThenBy(g => g.Key))
+            foreach (var group in visible.GroupBy(a => Title(a.Ability)).OrderBy(g => g.First().IsDebug).ThenBy(g => g.First().Ability.Kind).ThenBy(g => g.Key))
                 Groups.Add(new AbilityGroup(group.Key, group.ToList()));
         }
 
         private static string Title(AbilityInfo ability) =>
-            ability.Kind == AbilityKind.Psi ? "Psi: " + ability.School
+            ability.IsDebug ? "Debug Skills"
+            : ability.Kind == AbilityKind.Psi ? "Psi: " + ability.School
             : ability.Kind == AbilityKind.SpecialAbility ? "Special abilities"
             : "Special attacks";
     }
