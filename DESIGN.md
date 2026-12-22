@@ -65,6 +65,9 @@ Obfuscated names change with every game build (`dds` was `dc5` one build earlier
 | Feat add / remove | the feat collection's `bool X(Type)` method whose IL calls `List<>.Add` / `List<>.Remove` |
 | Feat registry | static class with `GetFeats<T>` / `GetFeat<T>` (real names), private `Dictionary<string, feat>` |
 | Specialization registry | static class with `GetSpecializations<T>` (real name) |
+| Ability classes | subclasses of the type of the capability reference's (`CR`) real property `Value`; the registry name is the string in the attribute most of them carry |
+| Ability collections | character `PsiAbilities`, `SpecialAbilities`, `SpecialAttacks` (real names), tag `CS4`; `CS4:SL` is a `SortedList<CR, CR>` with the same reference as key and value; `CR:CFTN` is the registry name in lower case |
+| Psi school | real property `School`; sustained abilities have a method returning the same enum |
 | Host service interface | the interface with `get_TargetElapsedTime` |
 | Character properties | real public names on the character class: `Name`, `Level`, `Gender`, `BaseAbilities`, `Skills`, `Feats`, `Specializations`, `Immunities`, `CarryCapacity`, ... |
 | Game variables | `Ouroboros.Common.Data.PropertyCollection` (real name and API) |
@@ -85,6 +88,9 @@ Lesson learned: don't read arbitrary static fields to find something. That runs 
 - **Stats** (abilities, skills) are set through the game's setter. It fires the change event, and the character recalculates everything derived (`efk.bl()`).
   If the modified value didn't move, it is shifted by the same delta.
 - **Feats** use the game's add/remove, so the feat's `ar`/`as` hooks run (grant a special attack, set Psi Empathy, raise an ability...).
+- **Abilities** are added to and removed from the collection's `CS4:SL` directly. That list is all a collection serializes besides its label.
+  Which abilities feats give, and in which collection, comes from the game: each feat is added to its own throwaway character.
+  Removing an ability doesn't remove the feat that gave it. Their hooks are checked by `CheckAbilities` (only the tab depends on them).
 - **Specializations**: same bookkeeping as the game (0 removes the entry).
 - **Paired values**: base and current are both written, because the game recomputes current = base + effects.
   The pairs are `Immunities`/`ImmunitiesBase`, `Darkvision`/`NaturalDarkvision`, `Truesighted`/`NaturallyTruesighted`, `Ethereal`/`EtherealBase`, `SightRange`/`BaseSightRange`, `DetectionModifier`/`BaseDetectionModifier`.

@@ -57,5 +57,22 @@ namespace UnderrailSaveEditor.Core
             Check("localization", () => { if (string.IsNullOrEmpty(Localize("Feats/GeneralInfo"))) throw new InvalidOperationException("no text"); });
             return problems;
         }
+
+        /// <summary>
+        /// Checks the hooks only the Abilities tab needs; null if they work. Kept apart from <see cref="SelfCheck"/>
+        /// so that a problem here disables that tab and not the whole editor.
+        /// </summary>
+        public string CheckAbilities()
+        {
+            try
+            {
+                if (!Abilities.Any(a => a.Kind == AbilityKind.Psi))
+                    return "no psi abilities found";
+                if (!Abilities.Any(a => a.GrantedBy.Count > 0))
+                    return "no abilities given by feats found";
+                return null;
+            }
+            catch (Exception ex) { return ex.GetBaseException().Message; }
+        }
     }
 }

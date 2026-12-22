@@ -119,6 +119,9 @@
                             <RadioButton x:Name="TabSpecializations" Content="Specializations"
                                          GroupName="MainTabs"
                                          Style="{StaticResource GameTabRadioButton}"/>
+                            <RadioButton x:Name="TabSpecialAbilities" Content="Abilities"
+                                         GroupName="MainTabs"
+                                         Style="{StaticResource GameTabRadioButton}"/>
                             <RadioButton x:Name="TabCapabilities" Content="Capabilities"
                                          GroupName="MainTabs"
                                          Style="{StaticResource GameTabRadioButton}"/>
@@ -147,6 +150,8 @@
                                         Visibility="{Binding IsChecked, ElementName=TabFeats, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <views:SpecializationsTabView DataContext="{Binding SpecializationsTab}"
                                                   Visibility="{Binding IsChecked, ElementName=TabSpecializations, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <views:SpecialAbilitiesTabView DataContext="{Binding SpecialAbilitiesTab}"
+                                                   Visibility="{Binding IsChecked, ElementName=TabSpecialAbilities, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <views:CapabilitiesTabView DataContext="{Binding CapabilitiesTab}"
                                                Visibility="{Binding IsChecked, ElementName=TabCapabilities, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <views:InventoryTabView DataContext="{Binding InventoryTab}"

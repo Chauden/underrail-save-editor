@@ -28,11 +28,12 @@ namespace UnderrailSaveEditor.App.ViewModels
             SkillsTab = new SkillsTabViewModel();
             FeatsTab = new FeatsTabViewModel();
             SpecializationsTab = new SpecializationsTabViewModel();
+            SpecialAbilitiesTab = new SpecialAbilitiesTabViewModel();
             CapabilitiesTab = new CapabilitiesTabViewModel();
             InventoryTab = new InventoryTabViewModel();
             CraftingTab = new CraftingTabViewModel();
             GameVariablesTab = new GameVariablesTabViewModel();
-            _tabs = new TabViewModelBase[] { GeneralTab, AbilitiesTab, SkillsTab, FeatsTab, SpecializationsTab, CapabilitiesTab, InventoryTab, CraftingTab, GameVariablesTab };
+            _tabs = new TabViewModelBase[] { GeneralTab, AbilitiesTab, SkillsTab, FeatsTab, SpecializationsTab, SpecialAbilitiesTab, CapabilitiesTab, InventoryTab, CraftingTab, GameVariablesTab };
 
             SaveBrowser.SaveSelected += OnSaveSelected;
             foreach (var tab in _tabs)
@@ -51,6 +52,7 @@ namespace UnderrailSaveEditor.App.ViewModels
         public SkillsTabViewModel SkillsTab { get; }
         public FeatsTabViewModel FeatsTab { get; }
         public SpecializationsTabViewModel SpecializationsTab { get; }
+        public SpecialAbilitiesTabViewModel SpecialAbilitiesTab { get; }
         public CapabilitiesTabViewModel CapabilitiesTab { get; }
         public InventoryTabViewModel InventoryTab { get; }
         public CraftingTabViewModel CraftingTab { get; }
