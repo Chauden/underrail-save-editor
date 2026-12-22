@@ -65,6 +65,9 @@ namespace UnderrailSaveEditor.App.ViewModels
 
             IncrementPointsCommand = new RelayCommand<SpecializationDisplayModel>(s => { if (s != null) { s.Points++; Selected = s; } });
             DecrementPointsCommand = new RelayCommand<SpecializationDisplayModel>(s => { if (s != null && s.Points > 0) { s.Points--; Selected = s; } });
+            MaxPointsCommand = new RelayCommand<SpecializationDisplayModel>(s => { if (s != null) { s.Points = s.MaxPoints; Selected = s; } });
+            MaxAllCommand = new RelayCommand(() => SetAllPoints(s => s.MaxPoints), () => Save != null);
+            ClearAllCommand = new RelayCommand(() => SetAllPoints(s => 0), () => Save != null);
         }
 
         public ObservableCollection<SpecializationDisplayModel> AllSpecializations { get; }
@@ -72,6 +75,9 @@ namespace UnderrailSaveEditor.App.ViewModels
 
         public ICommand IncrementPointsCommand { get; }
         public ICommand DecrementPointsCommand { get; }
+        public ICommand MaxPointsCommand { get; }
+        public ICommand MaxAllCommand { get; }
+        public ICommand ClearAllCommand { get; }
 
         public string SearchText
         {
@@ -162,6 +168,13 @@ namespace UnderrailSaveEditor.App.ViewModels
             RemainingPoints = Save.Player.SpecializationPoints;
             OnPropertyChanged(nameof(ActiveSpecCount));
             OnPropertyChanged(nameof(DetailFacts));
+        }
+
+        /// <summary>Sets the points of every specialization, including those the filter or "Show all" hides.</summary>
+        private void SetAllPoints(Func<SpecializationDisplayModel, int> points)
+        {
+            EditAll(AllSpecializations, s => Save.Player.SetSpecialization(s.Spec.Id, points(s)), s => s.DisplayName);
+            FilterSpecializations();
         }
 
         /// <summary>Specializations with points first, then the rest alphabetically (the game's order).</summary>

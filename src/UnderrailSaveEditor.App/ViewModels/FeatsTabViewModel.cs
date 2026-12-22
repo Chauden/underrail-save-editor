@@ -63,11 +63,15 @@ namespace UnderrailSaveEditor.App.ViewModels
             AllFeats = new ObservableCollection<FeatToggleModel>();
             FilteredFeats = new ObservableCollection<FeatToggleModel>();
             ToggleSelectedCommand = new RelayCommand(() => SelectedFeat.IsActive = !SelectedFeat.IsActive, () => SelectedFeat != null);
+            SelectAllCommand = new RelayCommand(() => SetAllFeats(true), () => Save != null);
+            ClearAllCommand = new RelayCommand(() => SetAllFeats(false), () => Save != null);
         }
 
         public ObservableCollection<FeatToggleModel> AllFeats { get; }
         public ObservableCollection<FeatToggleModel> FilteredFeats { get; }
         public ICommand ToggleSelectedCommand { get; }
+        public ICommand SelectAllCommand { get; }
+        public ICommand ClearAllCommand { get; }
 
         public string SearchText
         {
@@ -193,6 +197,22 @@ namespace UnderrailSaveEditor.App.ViewModels
             });
             OnPropertyChanged(nameof(ActiveFeatCount));
             OnPropertyChanged(nameof(ToggleText));
+        }
+
+        /// <summary>Adds or removes every feat, including those the filter hides.</summary>
+        private void SetAllFeats(bool active)
+        {
+            EditAll(AllFeats, f =>
+            {
+                // Checked per feat: a feat's own add/remove logic may have changed others.
+                if (Save.Player.HasFeat(f.Feat) == active)
+                    return;
+                if (active)
+                    Save.Player.AddFeat(f.Feat);
+                else
+                    Save.Player.RemoveFeat(f.Feat);
+            }, f => f.DisplayName);
+            FilterFeats();
         }
 
         /// <summary>The character's feats first, then the rest, each alphabetically.</summary>

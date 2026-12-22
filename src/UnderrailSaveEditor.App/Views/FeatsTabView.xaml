@@ -111,6 +111,12 @@
                        Foreground="{DynamicResource TextWhite}" VerticalAlignment="Center"/>
             <TextBlock Text="{Binding ActiveFeatCount, StringFormat=Active feats: {0}}" FontSize="14" Opacity="0.75"
                        VerticalAlignment="Center" Margin="40,0,0,0"/>
+            <Button Content="Select All" Command="{Binding SelectAllCommand}" Style="{StaticResource OrangeButton}"
+                    MinWidth="100" Margin="24,0,0,0" VerticalAlignment="Center"
+                    ToolTip="Give the character every feat, including those hidden by the filter"/>
+            <Button Content="Clear All" Command="{Binding ClearAllCommand}" Style="{StaticResource OrangeButton}"
+                    MinWidth="100" Margin="8,0,0,0" VerticalAlignment="Center"
+                    ToolTip="Remove every feat, including those hidden by the filter"/>
         </StackPanel>
     </Grid>
 </UserControl>
