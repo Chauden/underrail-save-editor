@@ -37,6 +37,9 @@ namespace UnderrailSaveEditor.Core
         private string _description;
         private string _iconName;
 
+        /// <summary>The icon the game gives to abilities without one of their own (creatures' ones, mostly).</summary>
+        internal const string PlaceholderIcon = "Misc.0";
+
         /// <summary>The name in the game's capability registry; saves store it in lower case.</summary>
         public string Id { get; }
         public string DisplayName { get; }
@@ -52,10 +55,10 @@ namespace UnderrailSaveEditor.Core
         public bool Innate { get; internal set; }
 
         /// <summary>
-        /// The player gets it as a character ability: a psi ability with an icon, a feat's ability or an innate one.
+        /// The player gets it as a character ability: a psi ability with its own icon, a feat's ability or an innate one.
         /// The rest come from items or vehicles, or belong to creatures.
         /// </summary>
-        public bool ForPlayer => Innate || _grantedBy.Count > 0 || (Kind == AbilityKind.Psi && IconName != null);
+        public bool ForPlayer => Innate || _grantedBy.Count > 0 || (Kind == AbilityKind.Psi && IconName != null && IconName != PlaceholderIcon);
 
         /// <summary>The game's icon name, or null if it has no icon.</summary>
         public string IconName => (_iconName ?? (_iconName = _rt.AbilityIconName(this) ?? "")).Length == 0 ? null : _iconName;
@@ -161,7 +164,16 @@ namespace UnderrailSaveEditor.Core
             Character NewCharacter() => new Character(this, Activator.CreateInstance(TypeForTag("P2"), true));
 
             var innate = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (kind, id) in NewCharacter().AbilityIds())
+            var blank = NewCharacter();
+            // Changing a base ability makes the game recalculate the character, which gives it Burst. Without this,
+            // Burst would seem to come from the feats that raise a base ability.
+            try
+            {
+                var stat = blank.BaseAbilities.First();
+                blank.SetBaseAbility(stat.Name, stat.Value + 1);
+            }
+            catch (Exception) { }
+            foreach (var (kind, id) in blank.AbilityIds())
             {
                 innate.Add(id);
                 if (byId.TryGetValue(id, out var ability))
@@ -225,7 +237,7 @@ namespace UnderrailSaveEditor.Core
                 }
                 catch (Exception) { } // a text that needs the character (description, ...)
             }
-            return names.FirstOrDefault(n => Images.Icon(n) != null);
+            return names.OrderBy(n => n == AbilityInfo.PlaceholderIcon).FirstOrDefault(n => Images.Icon(n) != null);
         }
 
         internal string AbilityDescription(AbilityInfo ability)
