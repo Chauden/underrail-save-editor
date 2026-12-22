@@ -43,10 +43,10 @@ static class Program
             {
                 var sw2 = Stopwatch.StartNew();
                 var owned = args.Length > 1 ? SaveGame.Load(rt, args[1]).Player.Abilities : new AbilityInfo[0];
-                foreach (var a in rt.Abilities.OrderByDescending(a => a.ForPlayer).ThenBy(a => a.Kind).ThenBy(a => a.School))
-                    Console.WriteLine($"{(owned.Contains(a) ? "*" : " ")} {(a.ForPlayer ? "player" : "other"),-7} {a.Kind,-15} {a.School,-22} {a.Id,-34} {a.DisplayName,-34} icon={a.IconName ?? "MISSING"}"
+                foreach (var a in rt.Abilities.OrderByDescending(a => a.ForPlayer).ThenByDescending(a => a.IsDebug).ThenBy(a => a.Kind).ThenBy(a => a.School))
+                    Console.WriteLine($"{(owned.Contains(a) ? "*" : " ")} {(a.ForPlayer ? "player" : a.IsDebug ? "debug" : "other"),-7} {a.Kind,-15} {a.School,-22} {a.Id,-34} {a.DisplayName,-34} icon={a.IconName ?? "MISSING"}"
                         + $" {(a.Innate ? "[innate]" : "")} {(a.Description.Length == 0 ? "[no text]" : "")} {string.Join(", ", a.GrantedBy.Select(f => f.DisplayName))}");
-                Console.WriteLine($"{rt.Abilities.Count} abilities, {rt.Abilities.Count(a => a.ForPlayer)} for the player ({sw2.ElapsedMilliseconds} ms)");
+                Console.WriteLine($"{rt.Abilities.Count} abilities, {rt.Abilities.Count(a => a.ForPlayer)} for the player, {rt.Abilities.Count(a => a.IsDebug)} debug ({sw2.ElapsedMilliseconds} ms)");
                 break;
             }
             case "items":

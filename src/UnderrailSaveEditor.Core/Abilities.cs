@@ -60,6 +60,12 @@ namespace UnderrailSaveEditor.Core
         /// </summary>
         public bool ForPlayer => Innate || _grantedBy.Count > 0 || (Kind == AbilityKind.Psi && IconName != null && IconName != PlaceholderIcon);
 
+        /// <summary>
+        /// Not meant for the player, but the game has an icon of its own and a description for it, so it can be offered as a "debug" ability.
+        /// Says nothing about whether it works on a player character.
+        /// </summary>
+        public bool IsDebug => !ForPlayer && IconName != null && IconName != PlaceholderIcon && Description.Length > 0;
+
         /// <summary>The game's icon name, or null if it has no icon.</summary>
         public string IconName => (_iconName ?? (_iconName = _rt.AbilityIconName(this) ?? "")).Length == 0 ? null : _iconName;
 
@@ -88,6 +94,10 @@ namespace UnderrailSaveEditor.Core
     public sealed partial class GameRuntime
     {
         private static readonly string[] AbilityTextFiles = { "Psi", "SpecialAbilities", "SpecialAttacks" };
+        /// <summary>
+        /// Abilities (registry names) that characters in real saves have without a feat, but that a character made outside a game lacks.
+        /// </summary>
+        private static readonly string[] StartingAbilities = { "Lock", "Pickpocket" };
         private IReadOnlyList<AbilityInfo> _abilities;
         private FieldInfo _abilityListField, _abilityNameField;
 
@@ -181,6 +191,11 @@ namespace UnderrailSaveEditor.Core
                     ability.Innate = true;
                     ability.Kind = kind;
                 }
+            }
+            foreach (var id in StartingAbilities)
+            {
+                if (byId.TryGetValue(id, out var ability))
+                    ability.Innate = true;
             }
             foreach (var feat in Feats)
             {

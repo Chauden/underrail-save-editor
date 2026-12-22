@@ -6,7 +6,7 @@
         <!-- An ability: icon with its name below. Dimmed when the character doesn't have it, framed in orange when they do. -->
         <Style x:Key="AbilityTile" TargetType="ToggleButton">
             <Setter Property="Width" Value="116"/>
-            <Setter Property="Height" Value="112"/>
+            <Setter Property="MinHeight" Value="112"/>
             <Setter Property="Margin" Value="4"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
@@ -46,9 +46,9 @@
         <Border Grid.Row="0" Background="{StaticResource GamePanelBrush}"
                 BorderBrush="{DynamicResource AccentOrange}" BorderThickness="2" Padding="6">
             <DockPanel>
-                <CheckBox DockPanel.Dock="Bottom" Margin="4,0,0,2" Content="Show item, vehicle and creature abilities"
+                <CheckBox DockPanel.Dock="Bottom" Margin="4,0,0,2" Content="Show remaining item, vehicle and creature abilities"
                           IsChecked="{Binding ShowOther}" FontSize="15" FontWeight="SemiBold"
-                          ToolTip="Most of these do nothing without their item, and some may misbehave on a player character"/>
+                          ToolTip="Those without an icon of their own or a description. Most do nothing without their item, and some may misbehave on a player character"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="4,8,4,6">
                     <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
                     <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30"/>
@@ -88,6 +88,9 @@
                                                                RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                                         <TextBlock Text="{Binding DisplayName}" TextAlignment="Center" TextWrapping="Wrap"
                                                                    HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13" Height="36" Margin="0,6,0,0"/>
+                                                        <TextBlock Text="Debug" HorizontalAlignment="Center" FontSize="11" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource TextWhite}"
+                                                                   Visibility="{Binding IsDebug, Converter={StaticResource BoolToVisibilityConverter}}"/>
                                                     </StackPanel>
                                                 </ToggleButton>
                                             </DataTemplate>
