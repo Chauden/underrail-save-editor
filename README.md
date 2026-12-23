@@ -7,6 +7,29 @@ library and lets the game read and write the files, so a save written by the edi
 Editing goes through the game's own rules too: raising Strength updates carry capacity and weapon damage, and adding a
 feat grants its abilities, exactly as in the game.
 
+## About this fork
+
+This is a fork of [klowd92/underrail-save-editor](https://github.com/klowd92/underrail-save-editor), based on version 2.0.1.
+It exists to add two things that version doesn't have: direct editing of the character's **abilities**, and **bulk editing** of feats and specializations.
+How saves are read and written is unchanged.
+
+Added in 2.1.0:
+
+| Area | Original 2.0.1 | This fork |
+|---|---|---|
+| **Abilities** | No tab for them; feats still grant theirs | New tab to add or remove psi abilities, special abilities and special attacks one by one, with a name filter |
+| **Debug Skills** | Not available | 37 item, vehicle and creature abilities the game never gives to the player, in their own group and tagged "Debug" |
+| **Feats** | Added and removed one at a time | *Select All* and *Clear All* |
+| **Specializations** | Set one at a time | *MAX* on each row, *Max All* and *Clear All* |
+| **Interface** | Lists turn white when no save is loaded | Lists stay dark |
+| **SaveTool** | No ability commands | `abilities [save]`, and the `edit` operations `power+:<id>` and `power-:<id>` |
+
+Good to know:
+
+- The "All" buttons act on every entry, including those hidden by the filter.
+- Removing an ability doesn't remove the feat that gave it.
+- Adding abilities was tested in the game (Underrail 1.3.1.2). Removing them, and loading a save edited with the bulk buttons, haven't been tested in the game yet.
+
 ## Features
 
 - **Save browser**: every save with the character's portrait, level and location.
@@ -85,4 +108,6 @@ Back up your saves before editing. Use at your own risk.
 
 ## Author
 
-**klowd92** ([GitHub](https://github.com/klowd92) · [Reddit](https://www.reddit.com/user/klowd92))
+Original editor: **klowd92** ([GitHub](https://github.com/klowd92) · [Reddit](https://www.reddit.com/user/klowd92))
+
+This fork: **Chauden** ([GitHub](https://github.com/Chauden))
