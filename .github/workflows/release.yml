@@ -1,0 +1,94 @@
+# Every push is compiled as a check. A manual run from main (Actions > Build and release >
+# Run workflow) also publishes the release, using the <Version> of UnderrailSaveEditor.App.csproj
+# and the text in .github/release-notes/<version>.md.
+name: Build and release
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Core references XNA 4.0 from the GAC, where Underrail installs it. The runner doesn't have it.
+      # URL and hash: winget manifest Microsoft.XNARedist 4.0.30901.0.
+      - name: Install XNA Framework 4.0
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'xnafx40_redist.msi'
+          Invoke-WebRequest 'https://download.microsoft.com/download/5/3/A/53A804C8-EC78-43CD-A0F0-2FB4D45603D3/xnafx40_redist.msi' -OutFile $msi -MaximumRetryCount 3 -RetryIntervalSec 5
+          if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne '2B03C130C4BB5F106B9619BEA8150201F7E982709CFE9A0CC8BDE75FF0A83B27') {
+            throw 'Unexpected hash for the XNA installer'
+          }
+          $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "msiexec failed with exit code $($p.ExitCode)" }
+
+      - name: Build
+        run: dotnet build UnderrailSaveEditor.sln -c Release -nologo
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/UnderrailSaveEditor.App/UnderrailSaveEditor.App.csproj -Raw)).SelectSingleNode('//Version').InnerText
+          $out = 'src/UnderrailSaveEditor.App/bin/Release/net48'
+          $zip = "UnderrailSaveEditor-$version.zip"
+          New-Item dist -ItemType Directory | Out-Null
+
+          $files = @("$out/UnderrailSaveEditor.exe", "$out/UnderrailSaveEditor.Core.dll", 'README.md')
+          if (Test-Path "$out/UnderrailSaveEditor.exe.config") { $files += "$out/UnderrailSaveEditor.exe.config" }
+          Compress-Archive -Path $files -DestinationPath "dist/$zip"
+
+          foreach ($algorithm in 'SHA256', 'MD5') {
+            $hash = (Get-FileHash "dist/$zip" -Algorithm $algorithm).Hash.ToLower()
+            "$hash  $zip`n" | Set-Content "dist/${algorithm}SUMS.txt" -NoNewline
+          }
+          Get-ChildItem dist
+          Get-Content dist/*SUMS.txt
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: UnderrailSaveEditor
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: UnderrailSaveEditor
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          zip="UnderrailSaveEditor-$VERSION.zip"
+          (cd dist && sha256sum -c SHA256SUMS.txt && md5sum -c MD5SUMS.txt)
+          cp ".github/release-notes/$VERSION.md" notes.md
+          {
+            printf '\n**Checksums** (`%s`):\n\n' "$zip"
+            printf -- '- SHA-256: `%s`\n' "$(cut -d' ' -f1 dist/SHA256SUMS.txt)"
+            printf -- '- MD5: `%s`\n' "$(cut -d' ' -f1 dist/MD5SUMS.txt)"
+          } >> notes.md
+          gh release create "v$VERSION" "dist/$zip" dist/SHA256SUMS.txt dist/MD5SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Underrail Save Editor $VERSION" --notes-file notes.md --latest
